@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#007782" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Flip Tracker" />
+  <title>Vinted Seller & Flip Tracker + Offline Scanner</title>
+  <style>
+    /* =========================================
+       CSS VARIABLES & THEME (LIGHT / DARK)
+       ========================================= */
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --primary: #007782;
+      --primary-hover: #005b63;
+      --primary-light: #09b1ba;
+      --primary-soft: #e6f6f7;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #e11d48;
+      --danger-soft: #fff1f2;
+      --info: #2563eb;
+      --info-soft: #eff6ff;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-light: #64748b;
+      --primary: #09b1ba;
+      --primary-hover: #007782;
+      --primary-light: #2dd4bf;
+      --primary-soft: rgba(9, 177, 186, 0.15);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.14);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.14);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, 0.14);
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Reset & Base */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    /* Utilities */
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .gap-4 { gap: 16px; }
+    .wrap { flex-wrap: wrap; }
+    .w-full { width: 100%; }
+
+    /* SVG Icon helper */
+    .icon {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+    }
+    .icon-sm { width: 15px; height: 15px; }
+    .icon-lg { width: 22px; height: 22px; }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow);
+    }
+    .header-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px 0;
+    }
+    @media (min-width: 768px) {
+      .header-inner { flex-direction: row; align-items: center; justify-content: space-between; }
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand-sub { font-size: 0.75rem; color: var(--text-muted); }
+    .offline-pill {
+      font-size: 0.68rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+      background: var(--success-soft); color: var(--success);
+      border: 1px solid currentColor;
+    }
+    .offline-pill.is-online {
+      background: var(--info-soft);
+      color: var(--info);
+    }
+
+    /* Navigation Tabs */
+    .nav-bar {
+      display: flex;
+      gap: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 12px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px;
+      border: none; border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    .theme-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    main { padding: 20px 0 48px; }
+
+    /* Stats Dashboard */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (min-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .stat-card:last-child { grid-column: span 2; }
+    @media (min-width: 768px) { .stat-card:last-child { grid-column: span 1; } }
+    .stat-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .stat-value { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+    .stat-sub { font-size: 0.72rem; color: var(--text-light); margin-top: 2px; }
+    .text-success { color: var(--success); }
+    .text-primary { color: var(--primary); }
+    .text-danger { color: var(--danger); }
+    .text-warning { color: var(--warning); }
+
+    /* Cards & Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .panel-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+    .panel-sub { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 16px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem; font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-secondary { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.75rem; border-radius: 8px; }
+    .btn-icon { padding: 7px; border-radius: 8px; background: transparent; color: var(--text-muted); border: 1px solid transparent; cursor: pointer; }
+    .btn-icon:hover { background: var(--surface-alt); color: var(--text); }
+
+    /* Forms */
+    label.field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 640px) { .form-grid-2 { grid-template-columns: repeat(2, 1fr); } }
+    .col-span-2 { grid-column: 1 / -1; }
+
+    /* Checkboxes */
+    .check-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .check-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; user-select: none;
+    }
+    .check-pill input { accent-color: var(--primary); width: 14px; height: 14px; }
+
+    /* Scanner Section */
+    .scanner-layout { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    @media (min-width: 960px) { .scanner-layout { grid-template-columns: 1.05fr 1fr; align-items: start; } }
+    .camera-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #020617;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: #94a3b8;
+    }
+    .camera-box video, .camera-box img.captured-preview {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .scan-reticle {
+      position: absolute;
+      width: 68%; height: 42%;
+      border: 2px solid rgba(9, 177, 186, 0.85);
+      border-radius: 12px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+    .camera-status {
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.82); color: #fff;
+      font-size: 0.72rem; font-weight: 600;
+      padding: 4px 12px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .profit-preview-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      border: 1px solid rgba(9, 177, 186, 0.3);
+      font-size: 0.88rem; font-weight: 700;
+    }
+
+    /* Inventory Toolbar & Cards */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 900px) { .toolbar { flex-direction: row; align-items: center; justify-content: space-between; } }
+    .search-wrap { position: relative; flex: 1; max-width: 360px; }
+    .search-wrap .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-light); }
+    .search-wrap input { padding-left: 36px; }
+    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .filter-pill {
+      padding: 6px 12px; border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt); color: var(--text-muted);
+      font-size: 0.76rem; font-weight: 600; cursor: pointer;
+    }
+    .filter-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .inventory-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 680px) { .inventory-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1080px) { .inventory-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .item-top { display: flex; gap: 12px; align-items: flex-start; }
+    .item-thumb {
+      width: 68px; height: 68px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-light);
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 0.68rem; font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge-sourced { background: var(--warning-soft); color: var(--warning); }
+    .badge-cleaning { background: var(--danger-soft); color: var(--danger); }
+    .badge-listed { background: var(--info-soft); color: var(--info); }
+    .badge-sold { background: var(--success-soft); color: var(--success); }
+    .badge-cat { background: var(--surface-alt); color: var(--text-muted); border-color: var(--border); }
+    .badge-sku { font-family: monospace; background: var(--surface-alt); color: var(--text); border-color: var(--border); }
+    .item-title { font-size: 0.96rem; font-weight: 700; line-height: 1.3; margin-top: 4px; }
+    .item-notes {
+      font-size: 0.78rem; color: var(--text-muted);
+      background: var(--surface-alt);
+      padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .item-fin {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      text-align: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .fin-box { background: var(--surface-alt); border-radius: 8px; padding: 6px; }
+    .fin-lbl { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; color: var(--text-light); }
+    .fin-val { font-size: 0.85rem; font-weight: 800; }
+
+    /* Calculator Dark Card */
+    .calc-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    @media (min-width: 900px) { .calc-grid { grid-template-columns: 1.2fr 0.9fr; } }
+    .result-card {
+      background: #0f172a; color: #f8fafc;
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+    }
+    .result-row { display: flex; justify-content: space-between; font-size: 0.9rem; padding: 6px 0; border-bottom: 1px solid #1e293b; }
+    .result-big { font-size: 2.35rem; font-weight: 800; letter-spacing: -0.03em; color: #34d399; }
+
+    /* Template Preview */
+    .tpl-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      user-select: all;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(2, 6, 23, 0.65);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 100%; max-width: 560px;
+      max-height: 90vh; overflow-y: auto;
+      box-shadow: var(--shadow-md);
+    }
+    .modal-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; background: var(--surface); z-index: 2;
+    }
+    .modal-body { padding: 20px; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 100;
+      background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 10px;
+      font-size: 0.85rem; font-weight: 600;
+      box-shadow: var(--shadow-md);
+      display: flex; align-items: center; gap: 8px;
+      transform: translateY(80px); opacity: 0;
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+
+    .empty-state {
+      text-align: center; padding: 48px 20px;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+    footer {
+      text-align: center; padding: 20px 16px;
+      font-size: 0.75rem; color: var(--text-light);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Storage Warning Banner (for iPhone Quick Look / restricted file:// viewers) */
+    .storage-banner {
+      background: var(--warning-soft);
+      border: 1px solid var(--warning);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Larger prominent mobile camera button */
+    .btn-camera-primary {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.95rem;
+      padding: 13px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      width: 100%;
+      cursor: pointer;
+    }
+    .btn-camera-primary:hover { background: var(--primary-hover); }
+  </style>
+</head>
+<body>
+
+  <!-- ================= HEADER ================= -->
+  <header>
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            Vinted Flip Tracker
+            <span class="offline-pill" id="net-status-pill">OFFLINE READY</span>
+          </div>
+          <div class="brand-sub">Works on Wi-Fi, Cell Service &amp; Offline &bull; Camera Scanner</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 wrap">
+        <nav class="nav-bar" aria-label="Primary">
+          <button class="tab-btn active" data-tab="inventory" onclick="switchTab('inventory')">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            Inventory
+          </button>
+          <button class="tab-btn" data-tab="scanner" onclick="switchTab('scanner')">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            Scanner
+          </button>
+          <button class="tab-btn" data-tab="calculator" onclick="switchTab('calculator')">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="8" x2="8" y1="10" y2="10"/><line x1="12" x2="12" y1="10" y2="10"/><line x1="16" x2="16" y1="10" y2="10"/><line x1="8" x2="8" y1="14" y2="14"/><line x1="12" x2="12" y1="14" y2="14"/><line x1="16" x2="16" y1="14" y2="14"/><line x1="8" x2="16" y1="18" y2="18"/></svg>
+            Calculator
+          </button>
+          <button class="tab-btn" data-tab="templates" onclick="switchTab('templates')">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+            Templates
+          </button>
+        </nav>
+
+        <button class="theme-btn" id="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode" aria-label="Toggle theme">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Temporary Storage Warning Banner (shown only if localStorage is blocked) -->
+    <div id="storage-warning" class="storage-banner hidden">
+      <span><strong>Temporary Mode:</strong> Your viewer (e.g., iPhone Quick Look) blocked local saving. Tap <strong>Export Backup</strong> before closing so you don&rsquo;t lose your items!</span>
+      <button class="btn btn-secondary btn-sm" onclick="exportBackupJSON()">Save / Export Backup</button>
+    </div>
+
+    <!-- ================= 1. DASHBOARD SUMMARY BAR ================= -->
+    <section class="stats-grid" aria-label="Dashboard Summary">
+      <div class="stat-card">
+        <div class="stat-label">Active Listings</div>
+        <div class="stat-value" id="stat-active">0</div>
+        <div class="stat-sub" id="stat-sourced-sub">0 sourced / cleaning</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sold Items</div>
+        <div class="stat-value" id="stat-sold">0</div>
+        <div class="stat-sub" id="stat-rev-sub">$0.00 revenue</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cost Invested</div>
+        <div class="stat-value" id="stat-cost">$0.00</div>
+        <div class="stat-sub">Buy cost total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Projected Profit</div>
+        <div class="stat-value text-primary" id="stat-projected">$0.00</div>
+        <div class="stat-sub">From unsold inventory</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Realized Profit</div>
+        <div class="stat-value text-success" id="stat-realized">$0.00</div>
+        <div class="stat-sub" id="stat-roi-sub">0% avg ROI</div>
+      </div>
+    </section>
+
+    <!-- ================= 2. TAB: INVENTORY ================= -->
+    <section id="view-inventory">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="inv-search" oninput="renderInventory()" placeholder="Search items, SKU, notes..." />
+        </div>
+
+        <div class="filter-row">
+          <button class="filter-pill active" data-filter="All" onclick="setStatusFilter('All')">All</button>
+          <button class="filter-pill" data-filter="Sourced" onclick="setStatusFilter('Sourced')">Sourced</button>
+          <button class="filter-pill" data-filter="Needs Cleaning" onclick="setStatusFilter('Needs Cleaning')">Needs Cleaning</button>
+          <button class="filter-pill" data-filter="Listed" onclick="setStatusFilter('Listed')">Listed</button>
+          <button class="filter-pill" data-filter="Sold" onclick="setStatusFilter('Sold')">Sold</button>
+        </div>
+
+        <div class="flex gap-2 wrap">
+          <select id="inv-cat-filter" onchange="renderInventory()" style="width:auto;padding:7px 10px;font-size:0.78rem;">
+            <option value="All">All Categories</option>
+            <option value="Audio/AirPods">Audio/AirPods</option>
+            <option value="Gaming Console">Gaming Console</option>
+            <option value="Controller">Controller</option>
+            <option value="Video Game">Video Game</option>
+            <option value="Laptop/Electronics">Laptop/Electronics</option>
+            <option value="Toys">Toys</option>
+            <option value="Other">Other</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">Export CSV</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportBackupJSON()">Export Backup (JSON)</button>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+            Import Backup (JSON)
+            <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+          <button class="btn btn-primary btn-sm" onclick="switchTab('scanner')">+ Add / Scan</button>
+        </div>
+      </div>
+
+      <div id="inventory-grid" class="inventory-grid"></div>
+      <div id="empty-state" class="empty-state hidden">
+        <p style="font-weight:700;font-size:1rem;margin-bottom:6px;">No items match your filter</p>
+        <p style="font-size:0.85rem;margin-bottom:16px;">Use the Offline Camera Scanner to snap and log your next thrift find.</p>
+        <button class="btn btn-primary" onclick="switchTab('scanner')">Open Camera Scanner</button>
+      </div>
+    </section>
+
+    <!-- ================= 3. TAB: OFFLINE CAMERA & BARCODE SCANNER ================= -->
+    <section id="view-scanner" class="hidden">
+      <div class="scanner-layout">
+        <!-- Left: Camera & Barcode Feed -->
+        <div class="panel">
+          <div class="panel-title">Offline Camera &amp; Barcode Scanner</div>
+          <div class="panel-sub">Works with no Wi-Fi or cell service. Photos are compressed and saved right to your device.</div>
+
+          <div class="camera-box" id="camera-box">
+            <video id="camera-video" autoplay playsinline muted class="hidden"></video>
+            <img id="captured-img" alt="Captured item preview" class="captured-preview hidden" />
+            <div id="camera-placeholder" style="text-align:center;padding:20px;">
+              <svg class="icon icon-lg" style="width:40px;height:40px;margin:0 auto 8px;opacity:0.6;" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              <div style="font-size:0.85rem;font-weight:600;">Camera Offline / Idle</div>
+              <div style="font-size:0.75rem;margin-top:4px;">Tap &ldquo;Start Live Camera&rdquo; or &ldquo;Snap Photo&rdquo; below</div>
+            </div>
+            <div id="scan-reticle" class="scan-reticle hidden"></div>
+            <div id="camera-status" class="camera-status hidden">Scanning...</div>
+          </div>
+
+          <canvas id="capture-canvas" class="hidden"></canvas>
+
+          <div class="flex flex-col gap-2" style="margin-top:14px;">
+            <!-- Primary button: Native iPhone/Android Camera (works from file:// & email!) -->
+            <input type="file" id="native-camera-input" accept="image/*" capture="environment" onchange="handleFileCapture(event)" class="hidden" />
+            <button type="button" class="btn btn-camera-primary" onclick="document.getElementById('native-camera-input').click()">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              Take Photo with Camera
+            </button>
+
+            <div class="flex gap-2 wrap">
+              <!-- Secondary button: Choose from Photo Library -->
+              <input type="file" id="native-library-input" accept="image/*" onchange="handleFileCapture(event)" class="hidden" />
+              <button type="button" class="btn btn-secondary" onclick="document.getElementById('native-library-input').click()" style="flex:1;">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>
+                Choose from Photos / Library
+              </button>
+
+              <button type="button" class="btn btn-secondary" id="btn-start-cam" onclick="startCamera()" style="flex:1;">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                Live Camera Scanner
+              </button>
+            </div>
+
+            <div class="flex gap-2 wrap">
+              <button type="button" class="btn btn-success hidden" id="btn-capture-cam" onclick="captureFromVideo()" style="flex:1;">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+                Capture Photo
+              </button>
+              <button type="button" class="btn btn-danger hidden" id="btn-stop-cam" onclick="stopCamera()">Stop</button>
+              <button type="button" class="btn btn-secondary hidden" id="btn-clear-photo" onclick="clearCapturedPhoto()">Retake / Remove Photo</button>
+            </div>
+          </div>
+
+          <div id="barcode-support-note" style="margin-top:12px;font-size:0.75rem;color:var(--text-muted);background:var(--surface-alt);padding:10px 12px;border-radius:10px;border:1px solid var(--border);">
+            Checking on-device BarcodeDetector support...
+          </div>
+        </div>
+
+        <!-- Right: Quick-Log Form -->
+        <div class="panel">
+          <div class="panel-title">Quick-Log Item</div>
+          <div class="panel-sub">Fill in what you found and save straight to your Inventory Tracker.</div>
+
+          <form id="scanner-form" onsubmit="saveScannedItem(event)" class="form-grid form-grid-2">
+            <div class="col-span-2">
+              <label class="field-label" for="scan-name">Item Name *</label>
+              <input required type="text" id="scan-name" placeholder="e.g., Nintendo DS Lite (Silver)" />
+            </div>
+
+            <div>
+              <label class="field-label" for="scan-category">Category</label>
+              <select id="scan-category">
+                <option value="Audio/AirPods">Audio/AirPods</option>
+                <option value="Gaming Console">Gaming Console</option>
+                <option value="Controller">Controller</option>
+                <option value="Video Game">Video Game</option>
+                <option value="Laptop/Electronics">Laptop/Electronics</option>
+                <option value="Toys">Toys</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="field-label" for="scan-sku">Barcode / SKU</label>
+              <input type="text" id="scan-sku" placeholder="Auto-filled or type manually" />
+            </div>
+
+            <div>
+              <label class="field-label" for="scan-cost">Buy Cost ($)</label>
+              <input type="number" step="0.01" min="0" id="scan-cost" value="0" oninput="updateScannerProfit()" />
+            </div>
+
+            <div>
+              <label class="field-label" for="scan-price">Target Vinted Price ($)</label>
+              <input type="number" step="0.01" min="0" id="scan-price" value="0" oninput="updateScannerProfit()" />
+            </div>
+
+            <div class="col-span-2 profit-preview-bar">
+              <span>Instant Profit Preview (0% Vinted Fee)</span>
+              <span id="scan-profit-preview" class="text-primary">$0.00 (0% ROI)</span>
+            </div>
+
+            <div class="col-span-2">
+              <label class="field-label" for="scan-notes">Condition Notes</label>
+              <textarea id="scan-notes" rows="2" placeholder="Scuffs, missing charger, battery status, model #..."></textarea>
+            </div>
+
+            <div class="col-span-2">
+              <label class="field-label">Quick Checkboxes</label>
+              <div class="check-pills">
+                <label class="check-pill"><input type="checkbox" id="chk-cleaning" value="Needs Cleaning" /> Needs Cleaning</label>
+                <label class="check-pill"><input type="checkbox" id="chk-tested" value="Tested & Working" /> Tested &amp; Working</label>
+                <label class="check-pill"><input type="checkbox" id="chk-account" value="Removed from Apple ID / Account" /> Removed from Apple ID / Account</label>
+              </div>
+            </div>
+
+            <div class="col-span-2" style="margin-top:4px;">
+              <button type="submit" class="btn btn-primary w-full" style="padding:12px;">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Save Item to Inventory
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 4. TAB: PRICING & PROFIT CALCULATOR ================= -->
+    <section id="view-calculator" class="hidden">
+      <div class="calc-grid">
+        <div class="panel">
+          <div class="panel-title">Pricing &amp; Profit Calculator</div>
+          <div class="panel-sub">Tailored for Vinted US&rsquo;s <strong>0% seller fee</strong> (buyer pays shipping &amp; protection).</div>
+
+          <div class="form-grid form-grid-2">
+            <div>
+              <label class="field-label" for="calc-cost">Buy Cost ($)</label>
+              <input type="number" step="0.01" min="0" id="calc-cost" value="10" oninput="runCalc()" />
+            </div>
+            <div>
+              <label class="field-label" for="calc-supplies">Packaging / Supplies ($)</label>
+              <input type="number" step="0.01" min="0" id="calc-supplies" value="1.50" oninput="runCalc()" />
+            </div>
+            <div>
+              <label class="field-label" for="calc-price">List Price ($)</label>
+              <input type="number" step="0.01" min="0" id="calc-price" value="35" oninput="runCalc()" />
+            </div>
+            <div>
+              <label class="field-label" for="calc-discount">Offer / Promo Discount (%)</label>
+              <input type="number" step="1" min="0" max="90" id="calc-discount" value="0" oninput="runCalc()" />
+            </div>
+          </div>
+
+          <div style="margin-top:16px;">
+            <label class="field-label">One-Click Offer Scenarios</label>
+            <div class="flex gap-2 wrap">
+              <button class="btn btn-secondary btn-sm" onclick="setCalcDisc(0)">Full Price (0%)</button>
+              <button class="btn btn-secondary btn-sm" onclick="setCalcDisc(10)">-10% Offer</button>
+              <button class="btn btn-secondary btn-sm" onclick="setCalcDisc(15)">-15% Offer</button>
+              <button class="btn btn-secondary btn-sm" onclick="setCalcDisc(20)">-20% Offer</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-card">
+          <div>
+            <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;font-weight:700;">Estimated Net Profit</div>
+            <div class="result-big" id="calc-net">$23.50</div>
+          </div>
+          <div>
+            <div class="result-row"><span style="color:#94a3b8;">Final Sale Price</span><strong id="calc-final">$35.00</strong></div>
+            <div class="result-row"><span style="color:#94a3b8;">Total Cost (Item + Supplies)</span><strong style="color:#fb7185;" id="calc-totcost">-$11.50</strong></div>
+            <div class="result-row"><span style="color:#94a3b8;">Vinted Seller Fee</span><strong style="color:#34d399;">$0.00</strong></div>
+            <div class="result-row"><span style="color:#94a3b8;">ROI %</span><strong style="color:#2dd4bf;" id="calc-roi">204.3%</strong></div>
+            <div class="result-row"><span style="color:#94a3b8;">Profit Margin %</span><strong id="calc-margin">67.1%</strong></div>
+            <div class="result-row" style="border-bottom:none;"><span style="color:#94a3b8;">Break-Even Price</span><strong style="color:#fbbf24;" id="calc-break">$11.50</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 5. TAB: LISTING TEMPLATE GENERATOR ================= -->
+    <section id="view-templates" class="hidden">
+      <div class="calc-grid">
+        <div class="panel">
+          <div class="panel-title">Copy-Paste Listing Template Generator</div>
+          <div class="panel-sub">Select a preset, customize details, and copy straight to Vinted.</div>
+
+          <div class="form-grid form-grid-2">
+            <div class="col-span-2">
+              <label class="field-label" for="tpl-preset">Preset Category</label>
+              <select id="tpl-preset" onchange="loadPreset()">
+                <option value="airpods">AirPods / Audio</option>
+                <option value="console">Gaming Console</option>
+                <option value="controller">Controller</option>
+                <option value="game">Video Game</option>
+                <option value="general">General Electronics</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label class="field-label" for="tpl-name">Item Name</label>
+              <input type="text" id="tpl-name" oninput="renderTemplate()" />
+            </div>
+            <div>
+              <label class="field-label" for="tpl-model">Model Number</label>
+              <input type="text" id="tpl-model" oninput="renderTemplate()" />
+            </div>
+            <div>
+              <label class="field-label" for="tpl-cond">Condition</label>
+              <select id="tpl-cond" onchange="renderTemplate()">
+                <option>New</option>
+                <option>Very Good</option>
+                <option selected>Good</option>
+                <option>Fair / Cosmetic Wear</option>
+                <option>Untested / For Parts</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label class="field-label" for="tpl-inc">What&rsquo;s Included</label>
+              <input type="text" id="tpl-inc" oninput="renderTemplate()" />
+            </div>
+            <div class="col-span-2">
+              <label class="field-label" for="tpl-flaws">Flaws / Testing Notes</label>
+              <textarea id="tpl-flaws" rows="2" oninput="renderTemplate()"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-4">
+          <div class="panel">
+            <div class="flex justify-between items-center" style="margin-bottom:8px;">
+              <span class="field-label" style="margin:0;">Listing Title</span>
+              <button class="btn btn-primary btn-sm" onclick="copyElement('tpl-out-title', 'Title copied!')">Copy Title</button>
+            </div>
+            <div id="tpl-out-title" class="tpl-box" style="font-weight:700;"></div>
+          </div>
+          <div class="panel">
+            <div class="flex justify-between items-center" style="margin-bottom:8px;">
+              <span class="field-label" style="margin:0;">Listing Description</span>
+              <button class="btn btn-primary btn-sm" onclick="copyElement('tpl-out-desc', 'Description copied!')">Copy Description</button>
+            </div>
+            <div id="tpl-out-desc" class="tpl-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= EDIT ITEM MODAL ================= -->
+  <div id="edit-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="font-size:1rem;font-weight:700;">Edit Item</h3>
+        <button class="btn-icon" onclick="closeEditModal()" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-form" onsubmit="saveEditedItem(event)" class="form-grid form-grid-2">
+          <input type="hidden" id="edit-id" />
+          <div class="col-span-2">
+            <label class="field-label">Item Name *</label>
+            <input required type="text" id="edit-name" />
+          </div>
+          <div>
+            <label class="field-label">Category</label>
+            <select id="edit-category">
+              <option value="Audio/AirPods">Audio/AirPods</option>
+              <option value="Gaming Console">Gaming Console</option>
+              <option value="Controller">Controller</option>
+              <option value="Video Game">Video Game</option>
+              <option value="Laptop/Electronics">Laptop/Electronics</option>
+              <option value="Toys">Toys</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Status</label>
+            <select id="edit-status">
+              <option value="Sourced">Sourced</option>
+              <option value="Needs Cleaning">Needs Cleaning</option>
+              <option value="Listed">Listed</option>
+              <option value="Sold">Sold</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Buy Cost ($)</label>
+            <input type="number" step="0.01" min="0" id="edit-cost" />
+          </div>
+          <div>
+            <label class="field-label">List / Target Price ($)</label>
+            <input type="number" step="0.01" min="0" id="edit-price" />
+          </div>
+          <div>
+            <label class="field-label">Sold Price ($)</label>
+            <input type="number" step="0.01" min="0" id="edit-sold" placeholder="If sold" />
+          </div>
+          <div>
+            <label class="field-label">Barcode / SKU</label>
+            <input type="text" id="edit-sku" />
+          </div>
+          <div class="col-span-2">
+            <label class="field-label">Condition Notes</label>
+            <textarea id="edit-notes" rows="2"></textarea>
+          </div>
+          <div class="col-span-2 flex justify-between gap-2" style="margin-top:8px;">
+            <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast">
+    <svg class="icon icon-sm" style="color:#34d399;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    <span id="toast-msg">Saved!</span>
+  </div>
+
+  <footer>
+    All data &amp; photos are stored locally in your browser (localStorage). Zero internet connection required.
+  </footer>
+
+  <!-- ================= JAVASCRIPT (100% OFFLINE) ================= -->
+  <script>
+    const STORAGE_KEY = 'vinted_flip_offline_v2';
+    const THEME_KEY = 'vinted_flip_theme_v1';
+
+    let statusFilter = 'All';
+    let cameraStream = null;
+    let barcodeInterval = null;
+    let capturedPhotoBase64 = '';
+    let pendingDeleteId = null;
+
+    // Safe Storage Wrapper with in-memory fallback (for iPhone Quick Look / file://)
+    const memoryStorage = {};
+    let usingMemoryStorage = false;
+
+    const safeStorage = {
+      get(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          usingMemoryStorage = true;
+          return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+        }
+      },
+      set(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+          return true;
+        } catch (e) {
+          usingMemoryStorage = true;
+          memoryStorage[key] = String(val);
+          showStorageBanner();
+          return false;
+        }
+      }
+    };
+
+    function showStorageBanner() {
+      const b = document.getElementById('storage-warning');
+      if (b) b.classList.remove('hidden');
+    }
+
+    const DEFAULT_ITEMS = [
+      {
+        id: 'seed-1',
+        name: 'Apple AirPods A1602 Set (1st/2nd Gen)',
+        category: 'Audio/AirPods',
+        status: 'Needs Cleaning',
+        cost: 10.00,
+        listPrice: 30.00,
+        soldPrice: null,
+        sku: 'A1602-EMC2862',
+        notes: 'Genuine case confirmed. Cleaned mesh; minor orange discoloration on right earbud stem.',
+        checks: ['Needs Cleaning', 'Tested & Working', 'Removed from Apple ID / Account'],
+        photo: ''
+      },
+      {
+        id: 'seed-2',
+        name: 'Xbox 360 Wireless Controller (White)',
+        category: 'Controller',
+        status: 'Sold',
+        cost: 6.00,
+        listPrice: 22.00,
+        soldPrice: 20.00,
+        sku: '882224036092',
+        notes: 'Tested bumpers, triggers, and sticks. No drift. Clean battery door.',
+        checks: ['Tested & Working'],
+        photo: ''
+      }
+    ];
+
+    let items = loadItems();
+
+    function loadItems() {
+      try {
+        const raw = safeStorage.get(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) { console.warn('Storage load error:', e); }
+      return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+    }
+
+    function saveItems() {
+      const ok = safeStorage.set(STORAGE_KEY, JSON.stringify(items));
+      if (!ok && !usingMemoryStorage) {
+        showToast('Storage full! Try deleting old photos.');
+      }
+    }
+
+    // Theme
+    function initTheme() {
+      const saved = safeStorage.get(THEME_KEY) || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+      if (usingMemoryStorage) showStorageBanner();
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      safeStorage.set(THEME_KEY, cur);
+    }
+
+    // Live Online / Offline Status (Wi-Fi / Cellular / No Service)
+    function updateNetworkStatus() {
+      const pill = document.getElementById('net-status-pill');
+      if (!pill) return;
+      if (navigator.onLine) {
+        pill.textContent = 'ONLINE & OFFLINE READY';
+        pill.classList.add('is-online');
+      } else {
+        pill.textContent = 'OFFLINE MODE (SAVED LOCALLY)';
+        pill.classList.remove('is-online');
+      }
+    }
+
+    // Optional Service Worker registration (activates when hosted on HTTPS / localhost)
+    function registerOfflineWorker() {
+      try {
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'vinted-flip-v2';
+            self.addEventListener('install', e => {
+              e.waitUntil(caches.open(CACHE_NAME).then(c => c.add(self.location.href)).catch(() => {}));
+              self.skipWaiting();
+            });
+            self.addEventListener('fetch', e => {
+              e.respondWith(
+                caches.match(e.request).then(res => res || fetch(e.request).catch(() => caches.match(self.location.href)))
+              );
+            });
+          `;
+          const blob = new Blob([swCode], { type: 'text/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    // Toast
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function fmt(n) {
+      const v = Number(n) || 0;
+      return (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // Tabs
+    function switchTab(tab) {
+      if (tab !== 'scanner') stopCamera();
+      ['inventory', 'scanner', 'calculator', 'templates'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+    }
+
+    // Stats
+    function updateStats() {
+      let active = 0, sourced = 0, sold = 0, costSum = 0, proj = 0, real = 0, rev = 0, soldCost = 0;
+      items.forEach(it => {
+        const c = Number(it.cost) || 0;
+        const p = Number(it.listPrice) || 0;
+        costSum += c;
+        if (it.status === 'Listed') { active++; proj += (p - c); }
+        else if (it.status === 'Sourced' || it.status === 'Needs Cleaning') { sourced++; proj += (p - c); }
+        else if (it.status === 'Sold') {
+          sold++;
+          const sp = it.soldPrice !== null && it.soldPrice !== '' ? Number(it.soldPrice) : p;
+          rev += sp;
+          real += (sp - c);
+          soldCost += c;
+        }
+      });
+      const roi = soldCost > 0 ? Math.round((real / soldCost) * 100) : 0;
+      document.getElementById('stat-active').textContent = active;
+      document.getElementById('stat-sourced-sub').textContent = sourced + ' sourced / cleaning';
+      document.getElementById('stat-sold').textContent = sold;
+      document.getElementById('stat-rev-sub').textContent = fmt(rev) + ' revenue';
+      document.getElementById('stat-cost').textContent = fmt(costSum);
+      document.getElementById('stat-projected').textContent = fmt(proj);
+      document.getElementById('stat-realized').textContent = fmt(real);
+      document.getElementById('stat-roi-sub').textContent = roi + '% avg ROI';
+    }
+
+    // Inventory
+    function setStatusFilter(st) {
+      statusFilter = st;
+      document.querySelectorAll('.filter-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.filter === st);
+      });
+      renderInventory();
+    }
+
+    function badgeClass(st) {
+      if (st === 'Sold') return 'badge-sold';
+      if (st === 'Listed') return 'badge-listed';
+      if (st === 'Needs Cleaning') return 'badge-cleaning';
+      return 'badge-sourced';
+    }
+
+    function renderInventory() {
+      updateStats();
+      const q = document.getElementById('inv-search').value.trim().toLowerCase();
+      const cat = document.getElementById('inv-cat-filter').value;
+      const list = items.filter(it => {
+        const okSt = statusFilter === 'All' || it.status === statusFilter;
+        const okCat = cat === 'All' || it.category === cat;
+        const okQ = !q || it.name.toLowerCase().includes(q) || (it.sku || '').toLowerCase().includes(q) || (it.notes || '').toLowerCase().includes(q);
+        return okSt && okCat && okQ;
+      });
+
+      const grid = document.getElementById('inventory-grid');
+      const empty = document.getElementById('empty-state');
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(it => {
+        const isSold = it.status === 'Sold';
+        const price = isSold && it.soldPrice !== null ? Number(it.soldPrice) : Number(it.listPrice) || 0;
+        const costNum = Number(it.cost) || 0;
+        const profit = price - costNum;
+        const roiPct = costNum > 0 ? Math.round((profit / costNum) * 100) : 0;
+        const pColor = profit >= 0 ? 'var(--success)' : 'var(--danger)';
+        const thumbHtml = it.photo
+          ? `<img src="${it.photo}" alt="" class="item-thumb" />`
+          : `<div class="item-thumb"><svg class="icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg></div>`;
+        const checksHtml = (it.checks || []).map(c => `<span class="badge badge-cat">&#10003; ${esc(c)}</span>`).join('');
+        const isConfirming = pendingDeleteId === it.id;
+
+        return `
+          <div class="item-card">
+            <div class="item-top">
+              ${thumbHtml}
+              <div style="flex:1;min-width:0;">
+                <div class="flex gap-2 wrap">
+                  <span class="badge ${badgeClass(it.status)}">${esc(it.status)}</span>
+                  <span class="badge badge-cat">${esc(it.category)}</span>
+                  ${it.sku ? `<span class="badge badge-sku">#${esc(it.sku)}</span>` : ''}
+                </div>
+                <div class="item-title">${esc(it.name)}</div>
+              </div>
+            </div>
+
+            ${it.notes ? `<div class="item-notes">${esc(it.notes)}</div>` : ''}
+            ${checksHtml ? `<div class="flex gap-2 wrap">${checksHtml}</div>` : ''}
+
+            <div class="item-fin">
+              <div class="fin-box"><div class="fin-lbl">Cost</div><div class="fin-val">${fmt(it.cost)}</div></div>
+              <div class="fin-box"><div class="fin-lbl">${isSold ? 'Sold' : 'List'}</div><div class="fin-val">${fmt(price)}</div></div>
+              <div class="fin-box"><div class="fin-lbl">Profit (${roiPct}%)</div><div class="fin-val" style="color:${pColor};">${fmt(profit)}</div></div>
+            </div>
+
+            <div class="flex justify-between gap-2 wrap">
+              <div class="flex gap-2">
+                ${!isSold ? `<button class="btn btn-secondary btn-sm" onclick="markAsSold('${it.id}')">Mark Sold</button>` : ''}
+                <button class="btn btn-secondary btn-sm" onclick="openEditModal('${it.id}')">Edit</button>
+              </div>
+              ${isConfirming
+                ? `<div class="flex gap-2">
+                     <button class="btn btn-danger btn-sm" onclick="confirmDeleteItem('${it.id}')">Confirm?</button>
+                     <button class="btn btn-secondary btn-sm" onclick="cancelDeleteItem()">Cancel</button>
+                   </div>`
+                : `<button class="btn btn-danger btn-sm" onclick="requestDeleteItem('${it.id}')">Remove</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Export Backup (JSON) & Import Backup (JSON)
+    function exportBackupJSON() {
+      const jsonStr = JSON.stringify(items, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vinted_flip_backup.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exported!');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid format');
+          items = parsed;
+          saveItems();
+          renderInventory();
+          showToast('Imported ' + items.length + ' items!');
+        } catch (err) {
+          showToast('Invalid backup JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function clearCapturedPhoto() {
+      capturedPhotoBase64 = '';
+      document.getElementById('captured-img').classList.add('hidden');
+      document.getElementById('btn-clear-photo').classList.add('hidden');
+      document.getElementById('camera-placeholder').classList.remove('hidden');
+    }
+
+    function updateScannerProfit() {
+      const cost = parseFloat(document.getElementById('scan-cost').value) || 0;
+      const price = parseFloat(document.getElementById('scan-price').value) || 0;
+      const profit = price - cost;
+      const roi = cost > 0 ? Math.round((profit / cost) * 100) : 0;
+      const el = document.getElementById('scan-profit-preview');
+      el.textContent = `${fmt(profit)} (${roi}% ROI)`;
+      el.className = profit >= 0 ? 'text-success' : 'text-danger';
+    }
+
+    function saveScannedItem(e) {
+      e.preventDefault();
+      const checks = [];
+      if (document.getElementById('chk-cleaning').checked) checks.push('Needs Cleaning');
+      if (document.getElementById('chk-tested').checked) checks.push('Tested & Working');
+      if (document.getElementById('chk-account').checked) checks.push('Removed from Apple ID / Account');
+
+      const item = {
+        id: 'item-' + Date.now(),
+        name: document.getElementById('scan-name').value.trim(),
+        category: document.getElementById('scan-category').value,
+        status: checks.includes('Needs Cleaning') ? 'Needs Cleaning' : 'Sourced',
+        cost: parseFloat(document.getElementById('scan-cost').value) || 0,
+        listPrice: parseFloat(document.getElementById('scan-price').value) || 0,
+        soldPrice: null,
+        sku: document.getElementById('scan-sku').value.trim(),
+        notes: document.getElementById('scan-notes').value.trim(),
+        checks,
+        photo: capturedPhotoBase64
+      };
+
+      items.unshift(item);
+      saveItems();
+      renderInventory();
+      document.getElementById('scanner-form').reset();
+      clearCapturedPhoto();
+      updateScannerProfit();
+      showToast('Saved to Inventory!');
+      switchTab('inventory');
+    }
+
+    // ================= CALCULATOR =================
+    function setCalcDisc(d) {
+      document.getElementById('calc-discount').value = d;
+      runCalc();
+    }
+    function runCalc() {
+      const cost = parseFloat(document.getElementById('calc-cost').value) || 0;
+      const sup = parseFloat(document.getElementById('calc-supplies').value) || 0;
+      const price = parseFloat(document.getElementById('calc-price').value) || 0;
+      const disc = Math.min(90, Math.max(0, parseFloat(document.getElementById('calc-discount').value) || 0));
+      const totalCost = cost + sup;
+      const finalPrice = price * (1 - disc / 100);
+      const net = finalPrice - totalCost;
+      const roi = totalCost > 0 ? (net / totalCost) * 100 : 0;
+      const margin = finalPrice > 0 ? (net / finalPrice) * 100 : 0;
+
+      const netEl = document.getElementById('calc-net');
+      netEl.textContent = fmt(net);
+      netEl.style.color = net >= 0 ? '#34d399' : '#fb7185';
+      document.getElementById('calc-final').textContent = fmt(finalPrice);
+      document.getElementById('calc-totcost').textContent = '-' + fmt(totalCost);
+      document.getElementById('calc-roi').textContent = roi.toFixed(1) + '%';
+      document.getElementById('calc-margin').textContent = margin.toFixed(1) + '%';
+      document.getElementById('calc-break').textContent = fmt(totalCost);
+    }
+
+    // ================= TEMPLATES =================
+    const PRESETS = {
+      airpods: {
+        name: 'Apple AirPods (1st/2nd Gen)',
+        model: 'A1602 / EMC 2862',
+        cond: 'Fair / Cosmetic Wear',
+        inc: 'Left & right earbuds + Lightning charging case (no cable)',
+        flaws: 'Cleaned before listing. Charges properly; light scuffs on case and minor cosmetic wear as pictured.'
+      },
+      console: {
+        name: 'Nintendo / PlayStation / Xbox Console',
+        model: 'Model # Here',
+        cond: 'Untested / For Parts',
+        inc: 'Console only (no cords or controller)',
+        flaws: 'Sold as-is / untested due to missing cables. Normal cosmetic scuffs from storage.'
+      },
+      controller: {
+        name: 'Xbox / PlayStation / Nintendo Controller',
+        model: 'Model # Here',
+        cond: 'Good',
+        inc: 'Controller only',
+        flaws: 'Tested buttons, sticks, and triggers. No drift noted; light wear from normal use.'
+      },
+      game: {
+        name: 'Video Game (Disc / Cartridge)',
+        model: 'Platform',
+        cond: 'Good',
+        inc: 'Case, artwork, and disc/cartridge',
+        flaws: 'Light surface wear on case; disc/cartridge tested and loads properly.'
+      },
+      general: {
+        name: 'Electronic Item / Accessory',
+        model: 'Model # Here',
+        cond: 'Good',
+        inc: 'Item as pictured (no extra cables)',
+        flaws: 'Powers on and works as expected. Light scuffs from normal storage.'
+      }
+    };
+
+    function loadPreset() {
+      const key = document.getElementById('tpl-preset').value;
+      const p = PRESETS[key] || PRESETS.general;
+      document.getElementById('tpl-name').value = p.name;
+      document.getElementById('tpl-model').value = p.model;
+      document.getElementById('tpl-cond').value = p.cond;
+      document.getElementById('tpl-inc').value = p.inc;
+      document.getElementById('tpl-flaws').value = p.flaws;
+      renderTemplate();
+    }
+
+    function renderTemplate() {
+      const name = document.getElementById('tpl-name').value.trim();
+      const model = document.getElementById('tpl-model').value.trim();
+      const cond = document.getElementById('tpl-cond').value;
+      const inc = document.getElementById('tpl-inc').value.trim();
+      const flaws = document.getElementById('tpl-flaws').value.trim();
+
+      document.getElementById('tpl-out-title').textContent =
+        `${name}${model ? ' (' + model + ')' : ''} - ${cond}`;
+      document.getElementById('tpl-out-desc').textContent =
+        `${name}${model ? ' (' + model + ')' : ''}\n\n` +
+        `Condition: ${cond}\n` +
+        `Included: ${inc}\n` +
+        `Notes: ${flaws}\n\n` +
+        `Ships fast and packed safely! Feel free to ask any questions.`;
+    }
+
+    function copyElement(id, msg) {
+      const text = document.getElementById(id).textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg || 'Copied!');
+      } catch (e) {
+        showToast('Copy failed — select and copy manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function markAsSold(id) {
+      const it = items.find(x => x.id === id);
+      if (!it) return;
+      it.status = 'Sold';
+      it.soldPrice = it.soldPrice !== null && it.soldPrice !== '' ? it.soldPrice : it.listPrice;
+      saveItems();
+      renderInventory();
+      showToast('Marked as Sold!');
+    }
+
+    function openEditModal(id) {
+      const it = items.find(x => x.id === id);
+      if (!it) return;
+      document.getElementById('edit-id').value = it.id;
+      document.getElementById('edit-name').value = it.name;
+      document.getElementById('edit-category').value = it.category;
+      document.getElementById('edit-status').value = it.status;
+      document.getElementById('edit-cost').value = it.cost;
+      document.getElementById('edit-price').value = it.listPrice;
+      document.getElementById('edit-sold').value = it.soldPrice !== null && it.soldPrice !== undefined ? it.soldPrice : '';
+      document.getElementById('edit-sku').value = it.sku || '';
+      document.getElementById('edit-notes').value = it.notes || '';
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    function saveEditedItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const it = items.find(x => x.id === id);
+      if (!it) return;
+      it.name = document.getElementById('edit-name').value.trim();
+      it.category = document.getElementById('edit-category').value;
+      it.status = document.getElementById('edit-status').value;
+      it.cost = parseFloat(document.getElementById('edit-cost').value) || 0;
+      it.listPrice = parseFloat(document.getElementById('edit-price').value) || 0;
+      const spRaw = document.getElementById('edit-sold').value;
+      it.soldPrice = spRaw === '' ? null : (parseFloat(spRaw) || 0);
+      it.sku = document.getElementById('edit-sku').value.trim();
+      it.notes = document.getElementById('edit-notes').value.trim();
+      saveItems();
+      renderInventory();
+      closeEditModal();
+      showToast('Item updated!');
+    }
+
+    function exportCSV() {
+      const headers = ['Name', 'Category', 'Status', 'Buy Cost', 'List Price', 'Sold Price', 'SKU', 'Notes'];
+      const rows = items.map(it => [
+        it.name, it.category, it.status, it.cost, it.listPrice,
+        it.soldPrice !== null ? it.soldPrice : '', it.sku || '', it.notes || ''
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vinted_flip_inventory.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported!');
+    }
+
+    function deleteItem(id) {
+      requestDeleteItem(id);
+    }
+    function requestDeleteItem(id) {
+      pendingDeleteId = id;
+      renderInventory();
+    }
+    function cancelDeleteItem() {
+      pendingDeleteId = null;
+      renderInventory();
+    }
+    function confirmDeleteItem(id) {
+      items = items.filter(x => x.id !== id);
+      pendingDeleteId = null;
+      saveItems();
+      renderInventory();
+      showToast('Item removed');
+    }
+
+    // ================= CAMERA & BARCODE SCANNER =================
+    function checkBarcodeSupport() {
+      const note = document.getElementById('barcode-support-note');
+      if ('BarcodeDetector' in window) {
+        note.innerHTML = '<strong>&#10003; Live Barcode Scanner Ready:</strong> Point your rear camera at any UPC, EAN, or QR barcode to auto-fill the SKU field offline.';
+      } else {
+        note.innerHTML = '<strong>iPhone / Safari Tip:</strong> Tap <em>Take Photo with Camera</em> above to open your native camera directly from local Files or email—no internet or HTTPS needed!';
+      }
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Live camera blocked on local file. Tap "Take Photo with Camera"!');
+        return;
+      }
+      const video = document.getElementById('camera-video');
+      const status = document.getElementById('camera-status');
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        video.srcObject = cameraStream;
+        video.classList.remove('hidden');
+        document.getElementById('camera-placeholder').classList.add('hidden');
+        document.getElementById('captured-img').classList.add('hidden');
+        document.getElementById('scan-reticle').classList.remove('hidden');
+        status.classList.remove('hidden');
+        status.textContent = ('BarcodeDetector' in window) ? 'Scanning for barcodes...' : 'Camera active';
+        document.getElementById('btn-start-cam').classList.add('hidden');
+        document.getElementById('btn-capture-cam').classList.remove('hidden');
+        document.getElementById('btn-stop-cam').classList.remove('hidden');
+        startBarcodeLoop(video);
+      } catch (err) {
+        showToast('Live camera blocked. Use "Take Photo with Camera" instead!');
+      }
+    }
+
+    function stopCamera() {
+      if (barcodeInterval) {
+        clearInterval(barcodeInterval);
+        barcodeInterval = null;
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById('camera-video');
+      if (video) {
+        video.srcObject = null;
+        video.classList.add('hidden');
+      }
+      document.getElementById('scan-reticle').classList.add('hidden');
+      document.getElementById('camera-status').classList.add('hidden');
+      document.getElementById('btn-start-cam').classList.remove('hidden');
+      document.getElementById('btn-capture-cam').classList.add('hidden');
+      document.getElementById('btn-stop-cam').classList.add('hidden');
+      if (!capturedPhotoBase64) {
+        document.getElementById('camera-placeholder').classList.remove('hidden');
+      }
+    }
+
+    function startBarcodeLoop(video) {
+      if (!('BarcodeDetector' in window)) return;
+      try {
+        const detector = new BarcodeDetector();
+        barcodeInterval = setInterval(async () => {
+          if (!cameraStream || video.readyState < 2) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes.length > 0 && codes[0].rawValue) {
+              document.getElementById('scan-sku').value = codes[0].rawValue;
+              document.getElementById('camera-status').textContent = 'Scanned: ' + codes[0].rawValue;
+              showToast('Barcode detected!');
+            }
+          } catch (e) {}
+        }, 500);
+      } catch (e) {}
+    }
+
+    function captureFromVideo() {
+      const video = document.getElementById('camera-video');
+      capturedPhotoBase64 = compressImageToBase64(video, 800);
+      stopCamera();
+      const img = document.getElementById('captured-img');
+      img.src = capturedPhotoBase64;
+      img.classList.remove('hidden');
+      document.getElementById('camera-placeholder').classList.add('hidden');
+      document.getElementById('btn-clear-photo').classList.remove('hidden');
+      showToast('Photo captured!');
+    }
+
+    function handleFileCapture(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const tempImg = new Image();
+        tempImg.onload = () => {
+          capturedPhotoBase64 = compressImageToBase64(tempImg, 800);
+          stopCamera();
+          const img = document.getElementById('captured-img');
+          img.src = capturedPhotoBase64;
+          img.classList.remove('hidden');
+          document.getElementById('camera-placeholder').classList.add('hidden');
+          document.getElementById('btn-clear-photo').classList.remove('hidden');
+          showToast('Photo ready!');
+        };
+        tempImg.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function compressImageToBase64(sourceEl, maxDim = 800) {
+      const canvas = document.getElementById('capture-canvas');
+      const sw = sourceEl.videoWidth || sourceEl.naturalWidth || 800;
+      const sh = sourceEl.videoHeight || sourceEl.naturalHeight || 600;
+      const ratio = Math.min(maxDim / sw, maxDim / sh, 1);
+      canvas.width = Math.round(sw * ratio);
+      canvas.height = Math.round(sh * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(sourceEl, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.65);
+    }
+
+    // Boot
+    function bootApp() {
+      try { initTheme(); } catch (e) {}
+      try {
+        updateNetworkStatus();
+        window.addEventListener('online', updateNetworkStatus);
+        window.addEventListener('offline', updateNetworkStatus);
+        registerOfflineWorker();
+      } catch (e) {}
+      try { checkBarcodeSupport(); } catch (e) {}
+      try { renderInventory(); } catch (e) {}
+      try { updateScannerProfit(); } catch (e) {}
+      try { runCalc(); } catch (e) {}
+      try { loadPreset(); } catch (e) {}
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>
